@@ -137,6 +137,32 @@ def main():
         "                }\n"
         "            };\n",
     )
+    # A powered-off peer can stop draining its socket. Without a bound, a
+    # stuck write keeps the writer lock held so dispose() can never release
+    # the only connection slot. A healthy LAN frame write takes milliseconds.
+    s = replace_once(
+        s,
+        "        match writer {\n"
+        "            WsWriter::Client(w) => w.send(msg).await?,\n"
+        "            WsWriter::Server(w) => w.send(msg).await?,\n"
+        "        }\n"
+        "\n"
+        "        Ok(())\n"
+        "    }\n",
+        "        let sent = match writer {\n"
+        "            WsWriter::Client(w) => {\n"
+        "                tokio::time::timeout(std::time::Duration::from_secs(10), w.send(msg)).await\n"
+        "            }\n"
+        "            WsWriter::Server(w) => {\n"
+        "                tokio::time::timeout(std::time::Duration::from_secs(10), w.send(msg)).await\n"
+        "            }\n"
+        "        };\n"
+        "        match sent {\n"
+        "            Ok(result) => Ok(result?),\n"
+        "            Err(_) => Err(\"websocket send timeout\".into()),\n"
+        "        }\n"
+        "    }\n",
+    )
     msg.write_text(s, encoding="utf-8", newline="\n")
 
 

@@ -17,7 +17,7 @@ TIMEOUT_ENV = "OH2P_WS_READ_TIMEOUT_SECS"
 
 class ConnectionRecovery(unittest.IsolatedAsyncioTestCase):
     async def test_silent_dead_connection_is_reaped_for_the_next_client(self):
-        os.environ[TIMEOUT_ENV] = "2"
+        os.environ[TIMEOUT_ENV] = "3"
         server = asyncio.ensure_future(extension.start_server())
         stale = None
         live = None
