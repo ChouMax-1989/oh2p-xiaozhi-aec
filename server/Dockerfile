@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential ca-certificates curl libopus-dev portaudio19-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-# Both archive content and the four patched source files are verified.
+# Both archive content and the five patched source files are verified.
 RUN curl -fL --retry 3 https://codeload.github.com/idootop/open-xiaoai/zip/bc3396c64e2a435f354eb5cb12a203981f1fe422 -o /tmp/upstream.zip \
     && echo '1d3d38eb3e099faef31bf8ae13929d89c8cdda64e9fa2eade649ca36c667c88c  /tmp/upstream.zip' | sha256sum -c - \
     && python -m zipfile -e /tmp/upstream.zip /src \
@@ -60,4 +60,4 @@ FROM runtime AS test
 COPY . /release
 ENV PYTHONPATH=/release/app:/app
 WORKDIR /release/tests
-CMD ["python", "-B", "-m", "unittest", "-v", "test_realtime", "test_release", "test_wire", "test_overlay", "test_extension", "test_wakeup_pending"]
+CMD ["python", "-B", "-m", "unittest", "-v", "test_realtime", "test_release", "test_wire", "test_overlay", "test_extension", "test_wakeup_pending", "test_connection_recovery"]

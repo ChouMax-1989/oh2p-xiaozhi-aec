@@ -12,6 +12,7 @@ EXPECTED = {
     "examples/xiaozhi/src/lib.rs": "475e3fc9ca791fdd4c9a2a542c9018e216cea3c3f662aca648c3a23206351844",
     "examples/xiaozhi/src/server.rs": "0bb6d718023eedb36b6efc099bd8fc498bbfe917bbd2b94ab0edb6274dd64afe",
     "packages/client-rust/src/services/connect/rpc.rs": "588f3767167a9558ab446350fb2ed14a40d732d22d769b60c6d3522e1d79c5cf",
+    "packages/client-rust/src/services/connect/message.rs": "67497320e36e0377ba7a756c17581b031f436cca33cf7770062d1cc0a8e580d2",
 }
 
 

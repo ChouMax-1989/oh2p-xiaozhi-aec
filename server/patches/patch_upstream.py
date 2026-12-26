@@ -69,6 +69,76 @@ def main():
     s = s.replace("use tokio::time::{timeout, Duration};", "use tokio::time::Duration;")
     rpc.write_text(s, encoding="utf-8", newline="\n")
 
+    # The server accepts and serves one connection at a time. A speaker that
+    # loses power leaves its socket half-open without a FIN, so the single
+    # slot must be released by its own timeout instead of waiting forever.
+    server = args.checkout / "examples/xiaozhi/src/server.rs"
+    s = server.read_text(encoding="utf-8")
+    s = replace_once(
+        s,
+        "        let ws_stream = accept_async(stream).await?;\n",
+        "        let ws_stream = tokio::time::timeout(\n"
+        "            std::time::Duration::from_secs(10),\n"
+        "            accept_async(stream),\n"
+        "        )\n"
+        "        .await\n"
+        "        .map_err(|_| \"websocket handshake timeout\")??;\n",
+    )
+    server.write_text(s, encoding="utf-8", newline="\n")
+    msg = args.checkout / "packages/client-rust/src/services/connect/message.rs"
+    s = msg.read_text(encoding="utf-8")
+    s = replace_once(
+        s,
+        "        loop {\n"
+        "            let next_msg = {\n"
+        "                let mut reader = self.reader.lock().await;\n"
+        "                match reader.as_mut() {\n"
+        "                    None => break,\n"
+        "                    Some(WsReader::Client(reader)) => reader.next().await,\n"
+        "                    Some(WsReader::Server(reader)) => reader.next().await,\n"
+        "                }\n"
+        "            };\n",
+        "        // A connected speaker streams audio continuously. Silence longer than\n"
+        "        // this means the peer is gone; read timeout frees the only slot for\n"
+        "        // the queued reconnect. OH2P_WS_READ_TIMEOUT_SECS only shortens tests.\n"
+        "        let idle = std::env::var(\"OH2P_WS_READ_TIMEOUT_SECS\")\n"
+        "            .ok()\n"
+        "            .and_then(|value| value.parse::<u64>().ok())\n"
+        "            .filter(|value| *value > 0)\n"
+        "            .unwrap_or(30);\n"
+        "\n"
+        "        loop {\n"
+        "            let next_msg = {\n"
+        "                let mut reader = self.reader.lock().await;\n"
+        "                match reader.as_mut() {\n"
+        "                    None => break,\n"
+        "                    Some(WsReader::Client(reader)) => {\n"
+        "                        match tokio::time::timeout(\n"
+        "                            std::time::Duration::from_secs(idle),\n"
+        "                            reader.next(),\n"
+        "                        )\n"
+        "                        .await\n"
+        "                        {\n"
+        "                            Ok(msg) => msg,\n"
+        "                            Err(_) => return Err(\"websocket read timeout\".into()),\n"
+        "                        }\n"
+        "                    }\n"
+        "                    Some(WsReader::Server(reader)) => {\n"
+        "                        match tokio::time::timeout(\n"
+        "                            std::time::Duration::from_secs(idle),\n"
+        "                            reader.next(),\n"
+        "                        )\n"
+        "                        .await\n"
+        "                        {\n"
+        "                            Ok(msg) => msg,\n"
+        "                            Err(_) => return Err(\"websocket read timeout\".into()),\n"
+        "                        }\n"
+        "                    }\n"
+        "                }\n"
+        "            };\n",
+    )
+    msg.write_text(s, encoding="utf-8", newline="\n")
+
 
 if __name__ == "__main__":
     main()
